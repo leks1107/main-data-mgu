@@ -117,5 +117,43 @@ async function checkLive() {
     assert(calls.every(([, service]) => service === 0x22 || service === 0x01));
 }
 
-checkLive().then(() => console.log('Main Data: identification, thresholds, Check Control, live readings and read-only lifecycle passed.'))
+async function checkGearboxWithoutModel({ index, vin, request, reply, temperature }) {
+    const calls = [];
+    const link = {
+        ready: true,
+        wake() {},
+        async read(target, id) {
+            if (id === 0xF190 && vin) return [0x62, 0xF1, 0x90].concat(Array.from(Buffer.from(vin)));
+            if (target !== EGS) return null;
+            if (id === 0xF150) return [0x62, 0xF1, 0x50].concat(index);
+            calls.push(id);
+            return reply;
+        },
+    };
+    const view = createLive({ signals: { watch() { return Promise.resolve(null); } }, log: {} }, link);
+    view.show(true);
+    await view.poll();
+    assert.deepEqual(calls, request ? [request] : []);
+    assert.equal(view.data().profile.model, null);
+    assert.equal(view.data().tankCapacity, null);
+    assert.equal(view.data().gearboxOil, temperature);
+    assert.equal(view.data().gearboxState, null);
+}
+
+async function run() {
+    await checkLive();
+    const gszfbce = [0x0F, 0x25, 0xD0];
+    const gszfb1 = [0x0F, 0x21, 0xD0];
+    await checkGearboxWithoutModel({ index: gszfbce, request: 0x6000, reply: [0x62, 0x60, 0, 130], temperature: 90 });
+    await checkGearboxWithoutModel({ index: [0x0F, 0x21, 0xE0], request: 0x6000,
+        reply: [0x62, 0x60, 0, 116], temperature: 76 });
+    await checkGearboxWithoutModel({ index: gszfb1, vin: 'WBA00000000000000', request: 0xDA12,
+        reply: [0x62, 0xDA, 0x12, 0, 124], temperature: 76 });
+    await checkGearboxWithoutModel({ index: gszfb1, request: 0xDA12, reply: [0x62, 0xDA, 0x12, 124], temperature: null });
+    await checkGearboxWithoutModel({ index: gszfb1, request: 0xDA12, reply: [0x62, 0xDA, 0x12, 0xFF, 0xFF], temperature: null });
+    await checkGearboxWithoutModel({ index: [0x0F, 0x01, 0x01], temperature: null });
+    console.log('Main Data: identification, thresholds, Check Control, gearbox formats, live readings and read-only lifecycle passed.');
+}
+
+run()
     .catch((error) => { console.error(error); process.exitCode = 1; });

@@ -14,6 +14,12 @@ const FRESH = 20000;
 const finite = (n, min, max) => Number.isFinite(n) && n >= min && n <= max ? n : null;
 const temp = (raw) => finite(raw, 0, 254) === null ? null : raw - 48;
 const voltage = (data) => data && data.length === 2 ? finite(data.readUInt16BE(0) / 1000, 5, 18) : null;
+const gearboxOil6000 = { id: 0x6000, length: 1, decode: (data) => finite(data[0] - 40, -40, 160) };
+const gearboxOilFormats = new Map([
+    ['0F25D0', gearboxOil6000], // GSZFBCE
+    ['0F21E0', gearboxOil6000], // GSZFBHY1
+    ['0F21D0', { id: 0xDA12, length: 2, decode: (data) => finite(data.readInt16BE(0) - 48, -48, 205) }], // GSZFB1
+]);
 
 function createLive(ctx, link) {
     let session = null;
@@ -98,9 +104,13 @@ function createLive(ctx, link) {
                 set('coolantDme', raw && raw.length === 1 ? finite(raw[0] - 40, -40, 155) : null);
             }
 
-            if (s.profile && s.profile.gearbox) {
-                const reading = fromDid(await did(EGS, 0x6000), 0x6000);
-                set('gearboxDme', reading && reading.length >= 1 ? finite(reading[0] - 40, -40, 160) : null);
+            const gearboxOilFormat = gearboxOilFormats.get(s.ids.gearboxIndex) ||
+                (s.profile && s.profile.gearbox ? gearboxOil6000 : null);
+            if (gearboxOilFormat) {
+                const reading = fromDid(await did(EGS, gearboxOilFormat.id), gearboxOilFormat.id);
+                if (reading && reading.length === gearboxOilFormat.length) {
+                    set('gearboxDiagnostic', gearboxOilFormat.decode(reading));
+                }
             }
 
             if (s.ids.engineIndex) {
@@ -129,7 +139,7 @@ function createLive(ctx, link) {
         const cc = checkWarnings(s.active, s.names);
         const dmeCoolant = get('coolantDme');
         const coolant = dmeCoolant === null ? get('coolantSignal') : dmeCoolant;
-        const egsOil = get('gearboxDme');
+        const egsOil = get('gearboxDiagnostic');
         return {
             profile, pendingIdentity: s.pendingIdentity,
             charge: get('charge'), batteryCapacity: get('capacity'), voltage: get('voltage'),

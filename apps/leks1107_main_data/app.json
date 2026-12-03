@@ -2,7 +2,7 @@
   "id": "leks1107_main_data",
   "title": "Main Data",
   "description": "Single-screen battery, fuel and temperature readings with BMW vehicle identification and Check Control warnings",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "vendor": "leks1107",
   "loggingId": "OAMD",
   "iconGlyph": "MD",
