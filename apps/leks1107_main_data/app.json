@@ -1,0 +1,43 @@
+{
+  "id": "leks1107_main_data",
+  "title": "Main Data",
+  "description": "Single-screen battery, fuel and temperature readings with BMW vehicle identification and Check Control warnings",
+  "version": "0.3.0",
+  "vendor": "leks1107",
+  "loggingId": "OAMD",
+  "iconGlyph": "MD",
+  "mguHmi": ["ID7"],
+  "signals": {
+    "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "live temperatures and 12 V battery charge",
+      "statusEngineTemperature": "rs",
+      "statusBattery2": "rs"
+    },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "fuel remaining in litres",
+      "statusRangeTankStatus": "rs"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "alternate transmission oil temperature",
+      "basicDataSet": "s"
+    },
+    "de.bmw.infotainment.checkcontrol.CheckControlMaster": {
+      "_optional": "active BMW temperature warnings",
+      "basicList": "rs"
+    },
+    "de.bmw.infotainment.KombiInterface_2": {
+      "_optional": "names of BMW Check Control messages",
+      "ccList": "rs",
+      "newCCMessage": "rs"
+    },
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "read-only vehicle identification and diagnostic readings",
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
+    }
+  },
+  "screens": [
+    { "name": "MAIN", "kind": "canvas", "title": "Main Data" }
+  ]
+}
